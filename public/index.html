@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>実家の卒論おたすけ部屋｜おいっこ・めいっこ壁打ちノート</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- のび太の部屋のような温かい和室背景 -->
+  <div class="room-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- スリムな上部ヘッダー（LLM選択肢・設定ボタンを廃止し、最初からじっくり思考AI固定） -->
+    <header class="top-kamoi">
+      <div class="brand-group">
+        <h1 class="brand-title">🏠 実家の卒論おたすけ部屋</h1>
+        <button type="button" id="open-buddy-config-btn" class="buddy-QuickPill" title="相談相手のキャラ設定を変更する">
+          <img id="header-buddy-avatar" src="./assets/niece_young.jpg" alt="相談相手アイコン" />
+          <span id="header-buddy-label">姪っ子・ひなた（低学年）</span>
+          <span class="change-tag">変更</span>
+        </button>
+      </div>
+
+      <div class="header-controls">
+        <!-- BGM・環境音コントロール -->
+        <div class="bgm-bar" role="group" aria-label="BGMと環境音">
+          <button type="button" id="bgm-toggle-btn" class="bgm-toggle-btn" aria-pressed="false">
+            <span id="bgm-toggle-icon">🔇</span>
+            <span id="bgm-toggle-text">BGM OFF</span>
+          </button>
+          <select id="bgm-mode-select" class="bgm-select" aria-label="BGMの種類を選択">
+            <option value="afternoon">☀️ 実家の昼下がり</option>
+            <option value="engawa">🎐 縁側の風と小鳥</option>
+            <option value="evening">🌙 夕暮れのこたつ</option>
+          </select>
+          <input type="range" id="bgm-volume-range" class="bgm-volume" min="0" max="1" step="0.05" value="0.35" aria-label="BGM音量" title="音量調整" />
+        </div>
+
+        <!-- じっくり思考AIステータス＆残り回数表示（LLM選択肢なし・常時接続表示） -->
+        <div id="ai-quota-pill" class="ai-status-btn" style="cursor:default;" title="軽快レスポンスAI（1日80回制限付き）">
+          <span id="ai-status-dot" class="status-dot connected"></span>
+          <span id="ai-status-text">⚡ AI接続中（本日あと 80 回）</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- メイン2画面（左3：卒論ノート ／ 右7：甥っ子・姪っ子との会話メイン） -->
+    <main class="workspace-grid">
+      <!-- 左画面（約3割）：コンパクト卒論ノート -->
+      <section class="notebook-pane" aria-label="卒論ノート・下書き">
+        <div class="notebook-header">
+          <h2>📖 卒論ノート</h2>
+          <span id="autosave-status" class="autosave-badge">💾 自動保存</span>
+        </div>
+
+        <div class="topic-box">
+          <label for="thesis-topic-input" class="topic-label">
+            <span>📌 テーマ・前提メモ</span>
+          </label>
+          <textarea
+            id="thesis-topic-input"
+            class="topic-input"
+            rows="2"
+            placeholder="例：SNSで若者が短文・スタンプを使う理由について調べてる"
+          ></textarea>
+        </div>
+
+        <div class="notebook-paper-wrap">
+          <textarea
+            id="thesis-draft-textarea"
+            class="notebook-textarea"
+            placeholder="途中まで書いた卒論や、会話で出たアイデアメモを残しておく場所です。&#10;右の会話の「📝採用」ボタンからも追記できます。"
+          ></textarea>
+        </div>
+
+        <div class="notebook-footer">
+          <div class="char-stats">
+            <span id="total-char-count">0 文字</span>
+          </div>
+          <div class="notebook-actions">
+            <button type="button" id="download-txt-btn" class="btn-notebook" title="テキストファイルとして保存">
+              📄 保存
+            </button>
+            <button type="button" id="copy-draft-btn" class="btn-notebook primary" title="ノートの全文をコピー">
+              📋 コピー
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右画面（約7割）：会話・壁打ちメインスペース -->
+      <section class="chat-pane" aria-label="相談スペース">
+        <!-- スリムなキャラクターバー -->
+        <div class="buddy-stage">
+          <div class="buddy-stage-left">
+            <img id="stage-buddy-avatar" class="buddy-avatar-img" src="./assets/niece_young.jpg" alt="相談相手" />
+            <div class="buddy-stage-info">
+              <div class="buddy-name-row">
+                <h2 id="stage-buddy-name">ひなたちゃん</h2>
+                <span id="stage-emotion-badge" class="emotion-badge">😊 わくわく！</span>
+                <span id="stage-buddy-tags" class="buddy-persona-tag">姪っ子・低学年・元気系</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" id="clear-chat-btn" class="btn-subtle" title="左のノートは残したまま、会話だけ新しく始めます">
+            🔄 会話リセット
+          </button>
+        </div>
+
+        <!-- 広々とした会話タイムライン -->
+        <div id="chat-timeline" class="chat-timeline" aria-live="polite"></div>
+
+        <!-- スリムな1行アクションボタンバー -->
+        <div class="action-buttons-dock" role="group" aria-label="おたすけアクションボタン">
+          <button
+            type="button"
+            class="stuck-action-btn btn-stuck"
+            data-action="stuck"
+            title="ノートの続きをどう書くか、答えやすい2択でヒントをもらいます"
+          >
+            😣 いまここで詰まってる
+          </button>
+          <button
+            type="button"
+            class="stuck-action-btn btn-clarify"
+            data-action="clarify"
+            title="ここまでの話を子ども言葉で一言に整理してもらいます"
+          >
+            🤔 それ、どういうこと？
+          </button>
+          <button
+            type="button"
+            class="stuck-action-btn btn-next"
+            data-action="next"
+            title="次に書く話題の順番・流れを提案してもらいます"
+          >
+            💡 じゃあ次どう書けばいい？
+          </button>
+        </div>
+
+        <!-- スリムな音声入力（トグル式）＆ テキスト入力バー -->
+        <div class="input-dock">
+          <div id="mic-live-banner" class="mic-live-banner" hidden>
+            <span class="mic-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span id="mic-interim-text">聞き取り中…そのまま話してください（もう1回マイクを押すとOFF）</span>
+          </div>
+
+          <div class="composer-row">
+            <button
+              type="button"
+              id="mic-toggle-btn"
+              class="mic-toggle-btn"
+              aria-pressed="false"
+              title="1回押すとマイクON、もう1回押すとマイクOFF"
+            >
+              <span id="mic-btn-icon" class="mic-icon">🎙️</span>
+              <span id="mic-btn-label" class="mic-state-text">マイク OFF</span>
+            </button>
+
+            <textarea
+              id="chat-input"
+              class="chat-input"
+              rows="1"
+              placeholder="思いついたことを雑に話すか、上のボタンを押してみてね！（Ctrl+Enterで送信）"
+            ></textarea>
+
+            <button type="button" id="send-msg-btn" class="send-btn">
+              話す ⏎
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================================
+       ① 初回アンケート＆自分だけの相談相手づくりダイアログ
+       ======================================================================== -->
+  <dialog id="onboarding-dialog" class="jikka-dialog">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h3>🏠 実家の部屋へようこそ！相談相手をつくろう</h3>
+        <button type="button" id="close-onboarding-x" class="dialog-close-x" aria-label="閉じる">✕</button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="buddy-preview-banner">
+          <img id="preview-buddy-img" src="./assets/niece_young.jpg" alt="プレビュー" />
+          <div>
+            <div style="font-weight:900; font-size:1.02rem; color:var(--wood-dark);" id="preview-buddy-title">
+              姪っ子・ひなたちゃん（小学校低学年）
+            </div>
+            <div style="font-size:0.85rem; color:var(--text-sub); margin-top:4px;" id="preview-buddy-sample">
+              「お兄ちゃん、おかえりー！卒論で考えてること、なんでもきかせてー！」
+            </div>
+          </div>
+        </div>
+
+        <div class="survey-group">
+          <label class="group-title">Q1. あなたの性別は？（男性なら姪っ子、女性なら甥っ子を自動でおすすめします）</label>
+          <div class="option-cards" id="user-gender-options">
+            <button type="button" class="option-card-btn selected" data-user-gender="male">
+              🙋‍♂️ 男性
+              <small>→ 姪っ子（女の子）に相談する</small>
+            </button>
+            <button type="button" class="option-card-btn" data-user-gender="female">
+              🙋‍♀️ 女性
+              <small>→ 甥っ子（男の子）に相談する</small>
+            </button>
+            <button type="button" class="option-card-btn" data-user-gender="custom">
+              🌈 自由に選ぶ
+              <small>下で好きな相手を選択</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="survey-group">
+          <label class="group-title">Q2. 相談する相手（いつでも好きな方に変えられます）</label>
+          <div class="option-cards" id="buddy-gender-options">
+            <button type="button" class="option-card-btn selected" data-buddy-gender="girl">
+              👧 姪っ子（女の子）
+              <small>明るく話を聞いてくれる姪っ子</small>
+            </button>
+            <button type="button" class="option-card-btn" data-buddy-gender="boy">
+              👦 甥っ子（男の子）
+              <small>素直で無邪気に聞いてくれる甥っ子</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="survey-group">
+          <label class="group-title">Q3. 年齢感はどっちがいい？</label>
+          <div class="option-cards" id="age-group-options">
+            <button type="button" class="option-card-btn selected" data-age="young">
+              🎒 小学校低学年くらい（7〜8歳）
+              <small>ひらがな多め・無邪気でプレッシャーゼロ！</small>
+            </button>
+            <button type="button" class="option-card-btn" data-age="older">
+              📘 小学校高学年くらい（10〜12歳）
+              <small>好奇心旺盛・ちょっと頼れる相棒感！</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="survey-group">
+          <label class="group-title">Q4. どんな性格の子にする？</label>
+          <div class="option-cards" id="personality-options">
+            <button type="button" class="option-card-btn selected" data-personality="genki">
+              😆 元気いっぱい・ノリがいい
+              <small>「すごーい！それで！？」と乗せてくれる</small>
+            </button>
+            <button type="button" class="option-card-btn" data-personality="nonbiri">
+              🍵 のんびり・マイペース
+              <small>「ゆっくりで大丈夫だよ〜」と癒やしてくれる</small>
+            </button>
+            <button type="button" class="option-card-btn" data-personality="curious">
+              ✨ 知りたがり・質問好き
+              <small>「えっ、なんで？」と興味津々で聞いてくれる</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="two-col-inputs">
+          <div class="survey-group">
+            <label for="buddy-name-input" class="group-title">相手の名前</label>
+            <input type="text" id="buddy-name-input" class="field-input" value="ひなた" maxlength="16" />
+            <div class="preset-chips" id="buddy-name-presets"></div>
+          </div>
+
+          <div class="survey-group">
+            <label for="user-call-input" class="group-title">あなたの呼ばれ方</label>
+            <input type="text" id="user-call-input" class="field-input" value="お兄ちゃん" maxlength="16" />
+            <div class="preset-chips" id="user-call-presets"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" id="save-buddy-btn" class="btn-big-start">
+          🏠 この相手と部屋に入って相談をはじめる！
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ========================================================================
+       ② 運営者用：サーバー初期セットアップ（.env未作成の初回1回のみ表示）
+       ======================================================================== -->
+  <dialog id="owner-init-dialog" class="jikka-dialog">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <h3>🛠️ アプリ運営者用：AIサーバー初期セット（初回1回のみ）</h3>
+      </div>
+
+      <div class="dialog-body">
+        <div style="background:#fff6e5; border:1.5px solid #ebba78; border-radius:12px; padding:12px 14px; font-size:0.86rem; line-height:1.65; color:var(--wood-dark);">
+          <strong>💡 ここを1回だけ登録すれば、今後はサイトを開いた瞬間から「賢いAI接続済み」で動きます！</strong><br />
+          ※利用者画面のLLM選択や設定ボタンはすべて撤去し、<strong>賢さ最優先（Gemini 2.5 Pro / 深層思考Flash自動切替・1日80回制限付き）</strong>に固定しました。<br /><br />
+          ① <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--mikan-orange); font-weight:800; text-decoration:underline;">Google AI Studio（公式・無料）</a> で <strong>「Create API key」</strong> を押してコピー<br />
+          ② 下に貼り付けてボタンを押すとサーバー設定（<code>.env</code>）に保存され、二度と聞かれなくなります。
+        </div>
+
+        <div class="survey-group">
+          <label for="owner-key-input" class="group-title">運営者用 Gemini APIキー（サーバー保存用）</label>
+          <input
+            type="password"
+            id="owner-key-input"
+            class="field-input"
+            placeholder="AIzaSy..."
+            autocomplete="off"
+          />
+          <span id="owner-init-msg" style="font-size:0.82rem; font-weight:700;"></span>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" id="save-owner-key-btn" class="btn-big-start">
+          🚀 サーバーに登録してAIを常時接続にする！
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- トースト通知スタック -->
+  <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
+
+    <script defer src="./js/audio.js"></script>
+  <script defer src="./js/ai.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
